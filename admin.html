@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HR Tracker — Admin</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --surface: #0f1e35;
+      --surface2: #162540;
+      --border: #1d3152;
+      --text: #dce8f8;
+      --muted: #5a7a9e;
+      --accent: #3b82f6;
+      --hit: #22c55e;
+      --nm1: #eab308;
+      --nm2: #f97316;
+      --miss: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh; padding: 12px 16px 60px;
+      max-width: 860px; margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .header h1 { font-size: 1.4rem; font-weight: 700; }
+    .header .back { color: var(--accent); text-decoration: none; font-size: 0.85rem; }
+    .header .back:hover { text-decoration: underline; }
+
+    /* ── Section card ── */
+    .section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 20px; overflow: hidden;
+    }
+    .section-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; border-bottom: 1px solid var(--border);
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--muted);
+    }
+    .section-body { padding: 18px; }
+
+    /* ── Status ── */
+    .status-bar {
+      border-radius: 6px; padding: 8px 14px; font-size: 0.8rem; margin-bottom: 16px;
+    }
+    .s-error { background: rgba(239,68,68,.1); color: var(--miss); border: 1px solid rgba(239,68,68,.2); }
+    .s-ok    { background: rgba(34,197,94,.1); color: var(--hit);  border: 1px solid rgba(34,197,94,.2); }
+    .s-info  { background: rgba(59,130,246,.1); color: var(--accent); border: 1px solid rgba(59,130,246,.2); }
+    .s-warn  { background: rgba(234,179,8,.1); color: var(--nm1); border: 1px solid rgba(234,179,8,.2); }
+
+    /* ── Form ── */
+    .form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--muted);
+    }
+    input[type=text], input[type=date], input[type=number], select, textarea {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 9px 11px; font-size: 0.875rem; width: 100%;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+    select option { background: var(--surface2); }
+    textarea { resize: vertical; min-height: 60px; }
+
+    /* ── Buttons ── */
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 9px 18px; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost {
+      background: none; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 8px 14px; font-size: 0.8rem; cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+    .btn-danger {
+      background: rgba(239,68,68,.15); color: var(--miss); border: 1px solid rgba(239,68,68,.25);
+      border-radius: 5px; padding: 3px 8px; font-size: 0.73rem; cursor: pointer;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,.3); }
+    .btn-green {
+      background: rgba(34,197,94,.15); color: var(--hit); border: 1px solid rgba(34,197,94,.25);
+      border-radius: 6px; padding: 9px 18px; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-green:hover { background: rgba(34,197,94,.25); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    /* ── Connection badge ── */
+    .conn-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; padding: 4px 10px; border-radius: 20px;
+    }
+    .conn-ok   { background: rgba(34,197,94,.1);  color: var(--hit);  border: 1px solid rgba(34,197,94,.2); }
+    .conn-err  { background: rgba(239,68,68,.1);  color: var(--miss); border: 1px solid rgba(239,68,68,.2); }
+    .conn-none { background: rgba(90,122,158,.1); color: var(--muted); border: 1px solid var(--border); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* ── Picks list ── */
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      padding: 9px 14px; text-align: right; font-size: 0.68rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    th.left, td.left { text-align: left !important; }
+    th.center, td.center { text-align: center !important; }
+    td {
+      padding: 9px 14px; text-align: right;
+      border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+
+    .conf-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 2px 8px; font-weight: 700; font-size: 0.8rem;
+    }
+    .rbadge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px;
+      font-size: 0.73rem; font-weight: 700; white-space: nowrap;
+    }
+    .r-hit  { background: rgba(34,197,94,.15);  color: var(--hit); }
+    .r-nm1  { background: rgba(234,179,8,.15);  color: var(--nm1); }
+    .r-nm2  { background: rgba(249,115,22,.15); color: var(--nm2); }
+    .r-miss { background: rgba(239,68,68,.15);  color: var(--miss); }
+    .r-pend { background: rgba(90,122,158,.15); color: var(--muted); }
+
+    /* ── Context export ── */
+    .context-box {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px; font-family: monospace; font-size: 0.78rem; line-height: 1.55;
+      color: var(--text); white-space: pre-wrap; word-break: break-word;
+      max-height: 320px; overflow-y: auto; margin-bottom: 12px;
+    }
+
+    .empty { text-align: center; padding: 32px; color: var(--muted); font-size: 0.875rem; }
+    .spinner { display: inline-block; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── PAT note ── */
+    .pat-note { font-size: 0.73rem; color: var(--muted); margin-top: 5px; }
+    .pat-note a { color: var(--accent); }
+
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>⚾ HR Tracker — Admin</h1>
+  </div>
+  <a href="index.html" class="back">← View Dashboard</a>
+</div>
+
+<div id="statusWrap"></div>
+
+<!-- ── Settings ───────────────────────────────── -->
+<div class="section">
+  <div class="section-hdr">
+    <span>GitHub Settings</span>
+    <span id="connBadge" class="conn-badge conn-none"><span class="dot"></span>Not connected</span>
+  </div>
+  <div class="section-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>GitHub Username</label>
+        <input type="text" id="cfgOwner" placeholder="your-username">
+      </div>
+      <div class="form-group">
+        <label>Repository Name</label>
+        <input type="text" id="cfgRepo" placeholder="hr-tracker">
+      </div>
+      <div class="form-group full">
+        <label>Personal Access Token (PAT)</label>
+        <input type="text" id="cfgPat" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+        <div class="pat-note">
+          Needs <strong>repo</strong> scope. Create one at
+          <a href="https://github.com/settings/tokens" target="_blank">github.com/settings/tokens</a>
+          (Classic token). Stored only in your browser.
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="saveConfig()">Save & Test Connection</button>
+      <button class="btn-ghost" onclick="clearPat()">Clear Token</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add Pick ───────────────────────────────── -->
+<div class="section">
+  <div class="section-hdr">Add Pick</div>
+  <div class="section-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Game Date</label>
+        <input type="date" id="pickDate">
+      </div>
+      <div class="form-group">
+        <label>Confidence %</label>
+        <input type="number" id="pickConf" min="1" max="100" placeholder="e.g. 75">
+      </div>
+      <div class="form-group full">
+        <label>Player Name</label>
+        <input type="text" id="pickPlayer" placeholder="e.g. Aaron Judge">
+      </div>
+      <div class="form-group">
+        <label>Result</label>
+        <select id="pickResult">
+          <option value="hit">Hit</option>
+          <option value="near_miss_1">Near Miss TB (Total Bases)</option>
+          <option value="near_miss_2">Near Miss TOB (Times on Base)</option>
+          <option value="cold_miss">Cold Miss</option>
+          <option value="pending">Pending (not yet resolved)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <input type="text" id="pickNotes" placeholder="Optional notes">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="addBtn" onclick="addPick()">Add Pick</button>
+      <span id="addSpinner" style="display:none" class="spinner">⟳</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Bulk Add ───────────────────────────────── -->
+<div class="section">
+  <div class="section-hdr">
+    <span>Bulk Add (paste from Claude)</span>
+    <span id="bulkParsed" style="font-weight:400"></span>
+  </div>
+  <div class="section-body">
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Paste Pick List — one per line: <code style="color:var(--accent)">Player, Date (YYYY-MM-DD), Confidence%, Result</code></label>
+      <textarea id="bulkInput" rows="5" placeholder="Aaron Judge, 2025-04-21, 75, hit&#10;Shohei Ohtani, 2025-04-21, 60, near_miss_1&#10;Yordan Alvarez, 2025-04-21, 45, cold_miss"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="parseBulk()">Preview</button>
+      <button class="btn" id="bulkBtn" onclick="submitBulk()" disabled>Submit All</button>
+      <span id="bulkSpinner" style="display:none" class="spinner">⟳</span>
+    </div>
+    <div id="bulkPreview" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ── Manage Picks ────────────────────────────── -->
+<div class="section">
+  <div class="section-hdr">
+    <span>All Picks</span>
+    <span id="pickCount" style="font-weight:400"></span>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Date</th>
+          <th class="left">Player</th>
+          <th class="center">Conf</th>
+          <th>Result</th>
+          <th class="center">Delete</th>
+        </tr>
+      </thead>
+      <tbody id="picksBody">
+        <tr><td colspan="5" class="empty">Load data to manage picks.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Claude Context Export ──────────────────── -->
+<div class="section">
+  <div class="section-hdr">Claude Context Export</div>
+  <div class="section-body">
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">
+      Paste this at the start of a new Claude chat to instantly restore your tracker context.
+    </p>
+    <div id="contextBox" class="context-box">Load your picks above to generate context.</div>
+    <div class="btn-row">
+      <button class="btn-green" onclick="copyContext()">Copy to Clipboard</button>
+      <button class="btn-ghost" onclick="generateContext()">Regenerate</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────
+const RESULT_LABELS = {
+  hit: 'Hit', near_miss_1: 'Near Miss TB', near_miss_2: 'Near Miss TOB',
+  cold_miss: 'Cold Miss', pending: 'Pending'
+};
+const RESULT_KEYS = { hit:'r-hit', near_miss_1:'r-nm1', near_miss_2:'r-nm2', cold_miss:'r-miss', pending:'r-pend' };
+const API = 'https://api.github.com';
+
+let currentData = null; // { picks, metadata }
+let currentSha  = null; // GitHub file SHA for updates
+let bulkParsedPicks = [];
+
+// ── Config ───────────────────────────────────────────────────
+function getConfig() {
+  return {
+    owner: localStorage.getItem('hr_owner') || '',
+    repo:  localStorage.getItem('hr_repo')  || '',
+    pat:   localStorage.getItem('hr_pat')   || ''
+  };
+}
+function saveConfig() {
+  localStorage.setItem('hr_owner', document.getElementById('cfgOwner').value.trim());
+  localStorage.setItem('hr_repo',  document.getElementById('cfgRepo').value.trim());
+  localStorage.setItem('hr_pat',   document.getElementById('cfgPat').value.trim());
+  testAndLoad();
+}
+function clearPat() {
+  localStorage.removeItem('hr_pat');
+  document.getElementById('cfgPat').value = '';
+  setConnBadge('none');
+}
+function loadConfigUI() {
+  const { owner, repo, pat } = getConfig();
+  document.getElementById('cfgOwner').value = owner;
+  document.getElementById('cfgRepo').value  = repo;
+  document.getElementById('cfgPat').value   = pat;
+}
+
+// ── Status ───────────────────────────────────────────────────
+function setStatus(msg, type) {
+  document.getElementById('statusWrap').innerHTML =
+    `<div class="status-bar s-${type}">${msg}</div>`;
+  if (type === 'ok') setTimeout(clearStatus, 4000);
+}
+function clearStatus() { document.getElementById('statusWrap').innerHTML = ''; }
+
+function setConnBadge(state, label) {
+  const b = document.getElementById('connBadge');
+  const states = { ok: 'conn-ok', err: 'conn-err', none: 'conn-none' };
+  const labels = { ok: label || 'Connected', err: label || 'Error', none: 'Not connected' };
+  b.className = `conn-badge ${states[state]}`;
+  b.innerHTML = `<span class="dot"></span>${labels[state]}`;
+}
+
+// ── GitHub API ───────────────────────────────────────────────
+async function ghGet(path) {
+  const { pat } = getConfig();
+  const headers = { 'Accept': 'application/vnd.github.v3+json' };
+  if (pat) headers['Authorization'] = `token ${pat}`;
+  const res = await fetch(`${API}${path}`, { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function ghPut(path, body) {
+  const { pat } = getConfig();
+  if (!pat) throw new Error('No Personal Access Token set. Add it in Settings above.');
+  const res = await fetch(`${API}${path}`, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `token ${pat}`,
+      'Accept': 'application/vnd.github.v3+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function readPicksFile() {
+  const { owner, repo } = getConfig();
+  if (!owner || !repo) throw new Error('GitHub username and repository name are required.');
+  const file = await ghGet(`/repos/${owner}/${repo}/contents/picks.json`);
+  const content = JSON.parse(atob(file.content.replace(/\n/g, '')));
+  currentSha  = file.sha;
+  currentData = content;
+  return content;
+}
+
+async function writePicksFile(data, message) {
+  const { owner, repo } = getConfig();
+  if (!currentSha) throw new Error('No SHA — load data first.');
+  const updated = await ghPut(`/repos/${owner}/${repo}/contents/picks.json`, {
+    message: message || `Update picks — ${new Date().toISOString().split('T')[0]}`,
+    content: btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2)))),
+    sha: currentSha
+  });
+  currentSha  = updated.content.sha;
+  currentData = data;
+  return updated;
+}
+
+// ── Load & render ────────────────────────────────────────────
+async function testAndLoad() {
+  clearStatus();
+  setConnBadge('none', 'Connecting…');
+  try {
+    const data = await readPicksFile();
+    const count = (data.picks || []).length;
+    setConnBadge('ok', `Connected · ${count} pick${count !== 1 ? 's' : ''}`);
+    renderPicksList(data.picks || []);
+    generateContext();
+  } catch (e) {
+    setConnBadge('err');
+    setStatus(`Connection failed: ${e.message}`, 'error');
+  }
+}
+
+function renderPicksList(picks) {
+  document.getElementById('pickCount').textContent =
+    `${picks.length} pick${picks.length !== 1 ? 's' : ''}`;
+
+  if (!picks.length) {
+    document.getElementById('picksBody').innerHTML =
+      `<tr><td colspan="5" class="empty">No picks yet.</td></tr>`;
+    return;
+  }
+
+  const sorted = [...picks].sort((a, b) =>
+    new Date(b.date || b.added_at) - new Date(a.date || a.added_at));
+
+  document.getElementById('picksBody').innerHTML = sorted.map(p => `
+    <tr>
+      <td class="left">${escHtml(p.date || '—')}</td>
+      <td class="left">${escHtml(p.player || '—')}</td>
+      <td class="center"><span class="conf-badge">${p.confidence}%</span></td>
+      <td><span class="rbadge ${RESULT_KEYS[p.result] || 'r-pend'}">${RESULT_LABELS[p.result] || 'Pending'}</span></td>
+      <td class="center"><button class="btn-danger" onclick="deletePick('${p.id}')">✕</button></td>
+    </tr>`).join('');
+}
+
+// ── Add single pick ──────────────────────────────────────────
+async function addPick() {
+  const player  = document.getElementById('pickPlayer').value.trim();
+  const date    = document.getElementById('pickDate').value;
+  const conf    = document.getElementById('pickConf').value;
+  const result  = document.getElementById('pickResult').value;
+  const notes   = document.getElementById('pickNotes').value.trim();
+
+  if (!player)   { setStatus('Player name is required.', 'error'); return; }
+  if (!date)     { setStatus('Game date is required.', 'error'); return; }
+  if (!conf)     { setStatus('Confidence % is required.', 'error'); return; }
+
+  const pick = {
+    id:         `${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
+    player, date,
+    confidence: Number(conf),
+    result, notes,
+    added_at: new Date().toISOString()
+  };
+
+  await pushPicks([pick], `Add pick: ${player} (${conf}%)`);
+  document.getElementById('pickPlayer').value = '';
+  document.getElementById('pickNotes').value  = '';
+}
+
+// ── Bulk add ─────────────────────────────────────────────────
+function parseBulk() {
+  const lines = document.getElementById('bulkInput').value
+    .split('\n').map(l => l.trim()).filter(Boolean);
+
+  const valid   = [];
+  const invalid = [];
+  const RESULT_MAP = {
+    hit: 'hit', near_miss_1: 'near_miss_1', nm1: 'near_miss_1', 'near miss 1': 'near_miss_1',
+    near_miss_2: 'near_miss_2', nm2: 'near_miss_2', 'near miss 2': 'near_miss_2',
+    cold_miss: 'cold_miss', miss: 'cold_miss', 'cold miss': 'cold_miss',
+    pending: 'pending'
+  };
+
+  lines.forEach((line, i) => {
+    const parts = line.split(',').map(p => p.trim());
+    if (parts.length < 4) { invalid.push(`Line ${i+1}: not enough columns`); return; }
+    const [player, date, confRaw, resultRaw, ...rest] = parts;
+    const conf   = parseFloat(confRaw);
+    const result = RESULT_MAP[resultRaw.toLowerCase().replace(/%/g,'')];
+    if (!player)           { invalid.push(`Line ${i+1}: missing player`); return; }
+    if (isNaN(conf))       { invalid.push(`Line ${i+1}: invalid confidence "${confRaw}"`); return; }
+    if (!result)           { invalid.push(`Line ${i+1}: unknown result "${resultRaw}"`); return; }
+    valid.push({
+      id:         `${Date.now()}-${Math.random().toString(36).slice(2,7)}-${i}`,
+      player, date: date || '', confidence: conf, result,
+      notes: rest.join(',').trim(), added_at: new Date().toISOString()
+    });
+  });
+
+  bulkParsedPicks = valid;
+  document.getElementById('bulkParsed').textContent = `${valid.length} valid, ${invalid.length} errors`;
+  document.getElementById('bulkBtn').disabled = valid.length === 0;
+
+  let html = '';
+  if (valid.length) {
+    html += `<div style="font-size:0.8rem;color:var(--hit);margin-bottom:8px">✓ ${valid.length} pick${valid.length !== 1 ? 's' : ''} ready:</div>`;
+    html += valid.map(p =>
+      `<div style="font-size:0.78rem;color:var(--muted);padding:2px 0">
+        ${escHtml(p.player)} &nbsp;·&nbsp; ${p.date} &nbsp;·&nbsp; ${p.confidence}% &nbsp;·&nbsp;
+        <span class="rbadge ${RESULT_KEYS[p.result]}">${RESULT_LABELS[p.result]}</span>
+       </div>`).join('');
+  }
+  if (invalid.length) {
+    html += `<div style="font-size:0.8rem;color:var(--miss);margin-top:10px;margin-bottom:6px">✗ Errors:</div>`;
+    html += invalid.map(e => `<div style="font-size:0.78rem;color:var(--miss)">${e}</div>`).join('');
+  }
+  document.getElementById('bulkPreview').innerHTML = html;
+}
+
+async function submitBulk() {
+  if (!bulkParsedPicks.length) return;
+  await pushPicks(bulkParsedPicks, `Bulk add ${bulkParsedPicks.length} picks`);
+  document.getElementById('bulkInput').value  = '';
+  document.getElementById('bulkPreview').innerHTML = '';
+  document.getElementById('bulkParsed').textContent = '';
+  document.getElementById('bulkBtn').disabled = true;
+  bulkParsedPicks = [];
+}
+
+// ── Delete pick ──────────────────────────────────────────────
+async function deletePick(id) {
+  if (!confirm('Delete this pick? This cannot be undone.')) return;
+  if (!currentData) { setStatus('Load data first.', 'error'); return; }
+  const data = { ...currentData, picks: currentData.picks.filter(p => p.id !== id) };
+  data.metadata = { ...data.metadata, last_updated: new Date().toISOString() };
+  try {
+    await writePicksFile(data, `Delete pick ${id}`);
+    renderPicksList(data.picks);
+    generateContext();
+    setStatus('Pick deleted.', 'ok');
+  } catch (e) {
+    setStatus(`Delete failed: ${e.message}`, 'error');
+  }
+}
+
+// ── Core push ────────────────────────────────────────────────
+async function pushPicks(newPicks, message) {
+  setStatus('<span class="spinner">⟳</span> Saving…', 'info');
+  document.getElementById('addBtn').disabled   = true;
+  document.getElementById('bulkBtn').disabled  = true;
+
+  try {
+    if (!currentData) await readPicksFile();
+    const data = {
+      ...currentData,
+      picks: [...currentData.picks, ...newPicks],
+      metadata: { ...currentData.metadata, last_updated: new Date().toISOString() }
+    };
+    await writePicksFile(data, message);
+    renderPicksList(data.picks);
+    generateContext();
+    const n = newPicks.length;
+    setStatus(`✓ ${n} pick${n !== 1 ? 's' : ''} saved successfully.`, 'ok');
+    const c = data.picks.length;
+    setConnBadge('ok', `Connected · ${c} pick${c !== 1 ? 's' : ''}`);
+  } catch (e) {
+    setStatus(`Save failed: ${e.message}`, 'error');
+  } finally {
+    document.getElementById('addBtn').disabled  = false;
+    document.getElementById('bulkBtn').disabled = bulkParsedPicks.length === 0;
+  }
+}
+
+// ── Context export ───────────────────────────────────────────
+function generateContext() {
+  if (!currentData) {
+    document.getElementById('contextBox').textContent = 'Load your picks above to generate context.';
+    return;
+  }
+
+  const picks    = currentData.picks || [];
+  const resolved = picks.filter(p => p.result && p.result !== 'pending');
+  const pending  = picks.filter(p => !p.result || p.result === 'pending');
+  const ts       = currentData.metadata?.last_updated
+    ? new Date(currentData.metadata.last_updated).toLocaleString() : 'unknown';
+
+  function statsFor(group) {
+    const total = group.length;
+    const c = k => group.filter(p => p.result === k).length;
+    const pct = n => total ? ((n / total) * 100).toFixed(1) + '%' : '0.0%';
+    const hits = c('hit'), nm1 = c('near_miss_1'), nm2 = c('near_miss_2'), miss = c('cold_miss');
+    return { total, hits, nm1, nm2, miss,
+      hitPct: pct(hits), nm1Pct: pct(nm1), nm2Pct: pct(nm2), missPct: pct(miss) };
+  }
+
+  const ov = statsFor(resolved);
+
+  // Group by confidence
+  const groups = {};
+  resolved.forEach(p => {
+    const k = Number(p.confidence);
+    if (!groups[k]) groups[k] = [];
+    groups[k].push(p);
+  });
+  const confLines = Object.keys(groups).map(Number).sort((a,b) => a-b).map(conf => {
+    const s = statsFor(groups[conf]);
+    return `  ${conf}%: ${s.total} picks | Hit ${s.hitPct} (${s.hits}) | NM1 ${s.nm1Pct} (${s.nm1}) | NM2 ${s.nm2Pct} (${s.nm2}) | Miss ${s.missPct} (${s.miss})`;
+  }).join('\n');
+
+  // Last 10 resolved
+  const recent10 = [...resolved]
+    .sort((a,b) => new Date(b.date||b.added_at) - new Date(a.date||a.added_at))
+    .slice(0,10)
+    .map(p => `  ${p.date || '?'} | ${p.player} | ${p.confidence}% | ${RESULT_LABELS[p.result]}`)
+    .join('\n');
+
+  const pendingLines = pending.length
+    ? pending.map(p => `  ${p.date || '?'} | ${p.player} | ${p.confidence}%`).join('\n')
+    : '  (none)';
+
+  const ctx = `=== HOME RUN PREDICTOR — TRACKER CONTEXT ===
+As of: ${ts}
+Total resolved picks: ${ov.total}
+
+OVERALL RESULTS:
+  Hit:        ${ov.hitPct}  (${ov.hits})
+  Near Miss TB: ${ov.nm1Pct}  (${ov.nm1})
+  Near Miss TOB:${ov.nm2Pct}  (${ov.nm2})
+  Cold Miss:  ${ov.missPct}  (${ov.miss})
+  Record (Hit vs Cold Miss): ${ov.hits}–${ov.miss}
+
+BY CONFIDENCE LEVEL:
+${confLines || '  (no data yet)'}
+
+LAST 10 RESOLVED PICKS:
+${recent10 || '  (none)'}
+
+PENDING (unresolved):
+${pendingLines}
+
+RESULT KEY:
+  Hit = home run confirmed
+  Near Miss TB  = near miss via Total Bases
+  Near Miss TOB = near miss via Times on Base
+  Cold Miss = no home run, not close
+==============================================`;
+
+  document.getElementById('contextBox').textContent = ctx;
+}
+
+async function copyContext() {
+  const text = document.getElementById('contextBox').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus('Context copied to clipboard. Paste it at the start of your new Claude chat.', 'ok');
+  } catch {
+    setStatus('Could not copy — select the text above and copy manually.', 'warn');
+  }
+}
+
+// ── Util ─────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Init ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadConfigUI();
+  // Set today's date as default
+  document.getElementById('pickDate').value = new Date().toISOString().split('T')[0];
+  const { owner, repo } = getConfig();
+  if (owner && repo) testAndLoad();
+});
+</script>
+</body>
+</html>

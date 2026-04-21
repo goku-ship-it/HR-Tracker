@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HR Predictor Tracker</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --surface: #0f1e35;
+      --surface2: #162540;
+      --border: #1d3152;
+      --text: #dce8f8;
+      --muted: #5a7a9e;
+      --accent: #3b82f6;
+      --hit: #22c55e;
+      --nm1: #eab308;
+      --nm2: #f97316;
+      --miss: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 12px 16px 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .header .meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .gear-btn {
+      background: none; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 1rem;
+      transition: color 0.15s;
+    }
+    .gear-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    /* ── Config panel ── */
+    .config-panel {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .config-panel h3 { font-size: 0.8rem; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.07em; margin-bottom: 12px; }
+    .config-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px; }
+    input[type=text] {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 8px 10px; font-size: 0.875rem; width: 100%;
+    }
+    input[type=text]:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-ghost {
+      background: none; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 8px 14px; font-size: 0.8rem; cursor: pointer; margin-left: 8px;
+    }
+    .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+    /* ── Status bar ── */
+    .status-bar {
+      border-radius: 6px; padding: 8px 14px; font-size: 0.8rem; margin-bottom: 16px;
+    }
+    .s-error { background: rgba(239,68,68,.1); color: var(--miss); border: 1px solid rgba(239,68,68,.2); }
+    .s-ok { background: rgba(34,197,94,.1); color: var(--hit); border: 1px solid rgba(34,197,94,.2); }
+
+    /* ── Stat cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .stat-card .lbl {
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px;
+    }
+    .stat-card .val { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+    .stat-card .sub { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── Section card ── */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .section-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--muted);
+    }
+    .section-hdr a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .section-hdr a:hover { text-decoration: underline; }
+
+    /* ── Table ── */
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      padding: 9px 14px; text-align: right; font-size: 0.68rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    th.left, td.left { text-align: left !important; }
+    th.center, td.center { text-align: center !important; }
+    td {
+      padding: 9px 14px; text-align: right;
+      border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+    .totals-row td {
+      font-weight: 700; border-top: 2px solid var(--border);
+      background: var(--surface2); border-bottom: none;
+    }
+
+    /* ── Confidence badge ── */
+    .conf-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 3px 10px; font-weight: 700; min-width: 48px;
+    }
+
+    /* ── Stat cell with bar ── */
+    .stat-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .stat-cell .n { font-size: 0.78rem; color: var(--muted); }
+    .bar-wrap { width: 52px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 2px; }
+
+    /* ── Result badge ── */
+    .rbadge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px;
+      font-size: 0.73rem; font-weight: 700; white-space: nowrap;
+    }
+    .r-hit  { background: rgba(34,197,94,.15);  color: var(--hit); }
+    .r-nm1  { background: rgba(234,179,8,.15);  color: var(--nm1); }
+    .r-nm2  { background: rgba(249,115,22,.15); color: var(--nm2); }
+    .r-miss { background: rgba(239,68,68,.15);  color: var(--miss); }
+    .r-pend { background: rgba(90,122,158,.15); color: var(--muted); }
+
+    /* ── Colors ── */
+    .c-hit  { color: var(--hit); }
+    .c-nm1  { color: var(--nm1); }
+    .c-nm2  { color: var(--nm2); }
+    .c-miss { color: var(--miss); }
+    .c-acc  { color: var(--accent); }
+
+    /* ── Empty state ── */
+    .empty { text-align: center; padding: 36px; color: var(--muted); font-size: 0.875rem; }
+
+    /* ── Footer ── */
+    .footer { text-align: center; padding: 20px 0 0; font-size: 0.78rem; color: var(--muted); }
+    .footer a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 700px) {
+      .stats-grid { grid-template-columns: repeat(3, 1fr); }
+      .config-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>⚾ Home Run Predictor</h1>
+    <div class="meta" id="metaLine">Loading…</div>
+  </div>
+  <button class="gear-btn" onclick="toggleConfig()" title="Settings">⚙</button>
+</div>
+
+<div id="configPanel" class="config-panel" style="display:none">
+  <h3>GitHub Data Source</h3>
+  <div class="config-row">
+    <div>
+      <label>GitHub Username</label>
+      <input type="text" id="cfgOwner" placeholder="your-username">
+    </div>
+    <div>
+      <label>Repository Name</label>
+      <input type="text" id="cfgRepo" placeholder="hr-tracker">
+    </div>
+  </div>
+  <button class="btn" onclick="saveConfig()">Save & Load</button>
+  <button class="btn-ghost" onclick="toggleConfig()">Cancel</button>
+</div>
+
+<div id="statusWrap"></div>
+
+<div class="stats-grid" id="statsGrid">
+  <div class="stat-card"><div class="lbl">Total</div><div class="val c-acc">—</div><div class="sub">picks</div></div>
+  <div class="stat-card"><div class="lbl">Hit %</div><div class="val c-hit">—</div><div class="sub">—</div></div>
+  <div class="stat-card"><div class="lbl">Near Miss TB</div><div class="val c-nm1">—</div><div class="sub">—</div></div>
+  <div class="stat-card"><div class="lbl">Near Miss TOB</div><div class="val c-nm2">—</div><div class="sub">—</div></div>
+  <div class="stat-card"><div class="lbl">Cold Miss</div><div class="val c-miss">—</div><div class="sub">—</div></div>
+  <div class="stat-card"><div class="lbl">Record</div><div class="val" style="font-size:1.2rem">—</div><div class="sub">hit – miss</div></div>
+</div>
+
+<div class="section">
+  <div class="section-hdr">
+    <span>Results by Confidence Level</span>
+    <span id="confSubtitle"></span>
+  </div>
+  <div class="tbl-wrap">
+    <table id="confTable">
+      <thead>
+        <tr>
+          <th class="center">Conf %</th>
+          <th>Picks</th>
+          <th>Hit %</th>
+          <th>Near Miss TB %</th>
+          <th>Near Miss TOB %</th>
+          <th>Cold Miss %</th>
+        </tr>
+      </thead>
+      <tbody id="confBody">
+        <tr><td colspan="6" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-hdr">
+    <span>Recent Picks</span>
+    <a href="admin.html">+ Add Pick</a>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Date</th>
+          <th class="left">Player</th>
+          <th class="center">Conf %</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody id="recentBody">
+        <tr><td colspan="4" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="footer">
+  <a href="admin.html">Manage Picks & Export Context →</a>
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────
+function getConfig() {
+  return {
+    owner: localStorage.getItem('hr_owner') || '',
+    repo:  localStorage.getItem('hr_repo')  || ''
+  };
+}
+function saveConfig() {
+  localStorage.setItem('hr_owner', document.getElementById('cfgOwner').value.trim());
+  localStorage.setItem('hr_repo',  document.getElementById('cfgRepo').value.trim());
+  document.getElementById('configPanel').style.display = 'none';
+  loadData();
+}
+function toggleConfig() {
+  const p = document.getElementById('configPanel');
+  const { owner, repo } = getConfig();
+  document.getElementById('cfgOwner').value = owner;
+  document.getElementById('cfgRepo').value  = repo;
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+
+// ── Status ──────────────────────────────────────────────────
+function setStatus(msg, type) {
+  document.getElementById('statusWrap').innerHTML =
+    `<div class="status-bar s-${type}">${msg}</div>`;
+}
+function clearStatus() { document.getElementById('statusWrap').innerHTML = ''; }
+
+// ── Data load ───────────────────────────────────────────────
+async function loadData() {
+  const { owner, repo } = getConfig();
+  if (!owner || !repo) {
+    toggleConfig();
+    setStatus('Set your GitHub username and repository name above.', 'error');
+    return;
+  }
+  const url = `https://raw.githubusercontent.com/${owner}/${repo}/main/picks.json?_=${Date.now()}`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} — check your username and repo name`);
+    const data = await res.json();
+    clearStatus();
+    renderAll(data);
+  } catch (e) {
+    setStatus(`Could not load data: ${e.message}`, 'error');
+    renderAll({ picks: [] });
+  }
+}
+
+// ── Helpers ─────────────────────────────────────────────────
+const RESULTS = ['hit', 'near_miss_1', 'near_miss_2', 'cold_miss'];
+const LABELS  = { hit: 'Hit', near_miss_1: 'Near Miss TB', near_miss_2: 'Near Miss TOB', cold_miss: 'Cold Miss', pending: 'Pending' };
+const COLORS  = { hit: 'var(--hit)', near_miss_1: 'var(--nm1)', near_miss_2: 'var(--nm2)', cold_miss: 'var(--miss)' };
+const RCLASS  = { hit: 'r-hit', near_miss_1: 'r-nm1', near_miss_2: 'r-nm2', cold_miss: 'r-miss', pending: 'r-pend' };
+
+function pct(n, total) {
+  return total ? ((n / total) * 100).toFixed(1) : '0.0';
+}
+
+function statCell(count, total, color) {
+  const p = pct(count, total);
+  return `<div class="stat-cell">
+    <span>${p}%</span>
+    <span class="n">${count}</span>
+    <div class="bar-wrap"><div class="bar-fill" style="width:${p}%;background:${color}"></div></div>
+  </div>`;
+}
+
+function calcGroup(picks) {
+  const total = picks.length;
+  const counts = {};
+  RESULTS.forEach(r => counts[r] = picks.filter(p => p.result === r).length);
+  return { total, counts };
+}
+
+// ── Render ──────────────────────────────────────────────────
+function renderAll(data) {
+  const allPicks = data.picks || [];
+  const resolved = allPicks.filter(p => p.result && p.result !== 'pending');
+  const ts = data.metadata?.last_updated
+    ? new Date(data.metadata.last_updated).toLocaleString()
+    : 'never';
+  document.getElementById('metaLine').textContent =
+    `Last updated: ${ts}  ·  ${resolved.length} resolved pick${resolved.length !== 1 ? 's' : ''}`;
+
+  renderStatCards(resolved);
+  renderConfTable(resolved);
+  renderRecent(allPicks);
+}
+
+function renderStatCards(resolved) {
+  const { total, counts } = calcGroup(resolved);
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card">
+      <div class="lbl">Total</div>
+      <div class="val c-acc">${total}</div>
+      <div class="sub">picks</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">Hit %</div>
+      <div class="val c-hit">${pct(counts.hit, total)}%</div>
+      <div class="sub">${counts.hit} hits</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">Near Miss TB</div>
+      <div class="val c-nm1">${pct(counts.near_miss_1, total)}%</div>
+      <div class="sub">${counts.near_miss_1} picks</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">Near Miss TOB</div>
+      <div class="val c-nm2">${pct(counts.near_miss_2, total)}%</div>
+      <div class="sub">${counts.near_miss_2} picks</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">Cold Miss</div>
+      <div class="val c-miss">${pct(counts.cold_miss, total)}%</div>
+      <div class="sub">${counts.cold_miss} picks</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">Record</div>
+      <div class="val" style="font-size:1.15rem">${counts.hit}–${counts.cold_miss}</div>
+      <div class="sub">hit vs cold miss</div>
+    </div>`;
+}
+
+function renderConfTable(resolved) {
+  if (!resolved.length) {
+    document.getElementById('confBody').innerHTML = `<tr><td colspan="6" class="empty">No picks yet. <a href="admin.html" style="color:var(--accent)">Add your first pick →</a></td></tr>`;
+    return;
+  }
+
+  // Group by confidence
+  const groups = {};
+  resolved.forEach(p => {
+    const key = Number(p.confidence);
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(p);
+  });
+
+  const sortedKeys = Object.keys(groups).map(Number).sort((a, b) => a - b);
+  document.getElementById('confSubtitle').textContent = `${sortedKeys.length} confidence level${sortedKeys.length !== 1 ? 's' : ''}`;
+
+  let rows = sortedKeys.map(conf => {
+    const picks = groups[conf];
+    const { total, counts } = calcGroup(picks);
+    return `<tr>
+      <td class="center"><span class="conf-badge">${conf}%</span></td>
+      <td><strong>${total}</strong></td>
+      <td>${statCell(counts.hit,          total, 'var(--hit)')}</td>
+      <td>${statCell(counts.near_miss_1,  total, 'var(--nm1)')}</td>
+      <td>${statCell(counts.near_miss_2,  total, 'var(--nm2)')}</td>
+      <td>${statCell(counts.cold_miss,    total, 'var(--miss)')}</td>
+    </tr>`;
+  });
+
+  // Totals row
+  const { total, counts } = calcGroup(resolved);
+  rows.push(`<tr class="totals-row">
+    <td class="center"><span class="conf-badge">ALL</span></td>
+    <td><strong>${total}</strong></td>
+    <td>${statCell(counts.hit,         total, 'var(--hit)')}</td>
+    <td>${statCell(counts.near_miss_1, total, 'var(--nm1)')}</td>
+    <td>${statCell(counts.near_miss_2, total, 'var(--nm2)')}</td>
+    <td>${statCell(counts.cold_miss,   total, 'var(--miss)')}</td>
+  </tr>`);
+
+  document.getElementById('confBody').innerHTML = rows.join('');
+}
+
+function renderRecent(allPicks) {
+  const sorted = [...allPicks]
+    .sort((a, b) => new Date(b.date || b.added_at) - new Date(a.date || a.added_at))
+    .slice(0, 30);
+
+  if (!sorted.length) {
+    document.getElementById('recentBody').innerHTML = `<tr><td colspan="4" class="empty">No picks yet.</td></tr>`;
+    return;
+  }
+
+  document.getElementById('recentBody').innerHTML = sorted.map(p => {
+    const rc = RCLASS[p.result] || 'r-pend';
+    const rl = LABELS[p.result] || 'Pending';
+    return `<tr>
+      <td class="left">${p.date || '—'}</td>
+      <td class="left">${escHtml(p.player || '—')}</td>
+      <td class="center"><span class="conf-badge">${p.confidence}%</span></td>
+      <td><span class="rbadge ${rc}">${rl}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Init ────────────────────────────────────────────────────
+loadData();
+setInterval(loadData, 120_000); // auto-refresh every 2 min
+</script>
+</body>
+</html>
